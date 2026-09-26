@@ -19,10 +19,10 @@ from langchain_groq import ChatGroq
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev_secret_key_123")
 
-# Auto-fix PostgreSQL URL protocol for SQLAlchemy on Render
+# Auto-fix MySQL URL protocol for SQLAlchemy using PyMySQL
 db_url = os.environ.get("DATABASE_URL", "sqlite:///app.db")
-if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql://", 1)
+if db_url.startswith("mysql://"):
+    db_url = db_url.replace("mysql://", "mysql+pymysql://", 1)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
@@ -51,13 +51,9 @@ class SearchHistory(db.Model):
 def load_user(user_id):
     return db.session.query(User).get(int(user_id))
 
+# Initialize the new database (creates all tables and columns automatically)
 with app.app_context():
     db.create_all()
-    try:
-        db.session.execute(text('ALTER TABLE search_history ADD COLUMN IF NOT EXISTS detected_mood VARCHAR(100);'))
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
 
 # ==========================================
 # 2. AI VECTOR STORE & LLM INITIALIZATION
