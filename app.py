@@ -67,7 +67,8 @@ with app.app_context():
 VECTORSTORE_PATH = "faiss_index_movies"
 
 embeddings = CohereEmbeddings(model="embed-english-v3.0")
-llm = ChatGroq(model="llama3-8b-8192", temperature=0)
+llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0)
+
 def load_vectorstore():
     if os.path.exists(VECTORSTORE_PATH):
         return FAISS.load_local(VECTORSTORE_PATH, embeddings, allow_dangerous_deserialization=True)
