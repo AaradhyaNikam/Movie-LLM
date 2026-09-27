@@ -21,8 +21,14 @@ app.secret_key = os.environ.get("SECRET_KEY", "dev_secret_key_123")
 
 # Auto-fix MySQL URL protocol for SQLAlchemy using PyMySQL
 db_url = os.environ.get("DATABASE_URL", "sqlite:///app.db")
+
 if db_url.startswith("mysql://"):
     db_url = db_url.replace("mysql://", "mysql+pymysql://", 1)
+    
+# PyMySQL does not support Aiven's ?ssl-mode=REQUIRED parameter. 
+# Strip all query parameters to allow a default secure connection.
+if "?" in db_url and "sqlite" not in db_url:
+    db_url = db_url.split("?")[0]
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
