@@ -19,19 +19,30 @@ from langchain_groq import ChatGroq
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev_secret_key_123")
 
-# Auto-fix MySQL URL protocol for SQLAlchemy using PyMySQL
-db_url = os.environ.get("DATABASE_URL", "sqlite:///app.db")
 
-if db_url.startswith("mysql://"):
-    db_url = db_url.replace("mysql://", "mysql+pymysql://", 1)
-    
-# PyMySQL does not support Aiven's ?ssl-mode=REQUIRED parameter. 
-# Strip all query parameters to allow a default secure connection.
-if "?" in db_url and "sqlite" not in db_url:
-    db_url = db_url.split("?")[0]
+# ==========================================
+# TURSO DATABASE CONFIGURATION
+# ==========================================
+turso_url = os.environ.get("TURSO_DATABASE_URL")
+turso_token = os.environ.get("TURSO_AUTH_TOKEN")
 
-app.config['SQLALCHEMY_DATABASE_URI'] = db_url
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+if not turso_url or not turso_token:
+    raise RuntimeError("Missing Turso database environment variables.")
+
+# Convert libsql:// URL into the SQLAlchemy libSQL dialect format
+turso_host = turso_url.replace("libsql://", "", 1).rstrip("/")
+
+db_url = f"sqlite+libsql://{turso_host}?secure=true"
+
+app.config["SQLALCHEMY_DATABASE_URI"] = db_url
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "connect_args": {
+        "auth_token": turso_token
+    }
+}
+
 
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)

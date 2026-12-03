@@ -8,4 +8,4 @@ Flask-SQLAlchemy
 Flask-Login
 python-dotenv
 gunicorn
-PyMySQL
+sqlalchemy-libsql==0.2.0
